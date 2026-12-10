@@ -1,0 +1,5 @@
+# Lokale builduitvoer verstoort de build in de container.
+**/bin/
+**/obj/
+.env
+.git/
