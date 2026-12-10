@@ -11,8 +11,9 @@ src/Vehictory.Api/
   Controllers/   API-endpoints (Auth, Vehicles, FuelEntries, MaintenanceEntries, MaintenanceTypes)
   Models/        EF Core entities
   DTOs/          Request/response-modellen
-  Services/      JwtTokenService
+  Services/      JwtTokenService, ImageProcessor (foto's verkleinen met NetVips)
   Data/          DbContext + migraties
+tests/Vehictory.Api.Tests/   Tests voor de fotoverwerking
 ```
 
 ## Lokaal draaien met Docker
@@ -56,6 +57,12 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Da
 dotnet user-secrets set "Jwt:Key" "een-lange-random-string-van-minimaal-32-tekens"
 dotnet ef database update
 dotnet run
+```
+
+## Tests
+
+```bash
+dotnet test
 ```
 
 ## Belangrijkste endpoints

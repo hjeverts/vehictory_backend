@@ -1,6 +1,7 @@
 using Vehictory.Api.Data;
 using Vehictory.Api.DTOs;
 using Vehictory.Api.Models;
+using Vehictory.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -186,7 +187,7 @@ public class MaintenanceEntriesController(VehictoryDbContext db) : ControllerBas
 
     // Accepteert JPEG/PNG/WebP (wordt net als voertuigfoto's verkleind + hergecomprimeerd, met
     // thumbnail) of PDF (ongewijzigd opgeslagen, geen thumbnail).
-    private static async Task<(MaintenanceAttachment? Attachment, string? Error)> ReadAttachment(IFormFile? file)
+    internal static async Task<(MaintenanceAttachment? Attachment, string? Error)> ReadAttachment(IFormFile? file)
     {
         if (file is null || file.Length == 0) return (null, "Selecteer een bestand.");
         if (file.Length > MaxAttachmentSize) return (null, "Het bestand mag maximaal 10 MB groot zijn.");
@@ -207,19 +208,9 @@ public class MaintenanceEntriesController(VehictoryDbContext db) : ControllerBas
             }, null);
         }
 
-        var isImage = raw switch
-        {
-            [0xFF, 0xD8, ..] => true,
-            [0x89, 0x50, 0x4E, 0x47, ..] => true,
-            [0x52, 0x49, 0x46, 0x46, ..] when raw.Length >= 12
-                && raw.AsSpan(8, 4).SequenceEqual("WEBP"u8) => true,
-            _ => false,
-        };
-        if (!isImage) return (null, "Gebruik een JPEG-, PNG-, WebP-afbeelding of een PDF.");
-
         try
         {
-            var (content, contentType, thumbnail) = AuthController.ProcessImage(
+            var (content, contentType, thumbnail) = ImageProcessor.Process(
                 raw, AttachmentPhotoMaxDimension, AttachmentThumbnailDimension);
             return (new MaintenanceAttachment
             {
@@ -230,7 +221,7 @@ public class MaintenanceEntriesController(VehictoryDbContext db) : ControllerBas
                 Thumbnail = thumbnail,
             }, null);
         }
-        catch (SixLabors.ImageSharp.ImageFormatException)
+        catch (InvalidImageException)
         {
             return (null, "Gebruik een JPEG-, PNG-, WebP-afbeelding of een PDF.");
         }
