@@ -1,6 +1,6 @@
 # Vehictory Backend
 
-ASP.NET Core Web API (.NET 10) voor het bijhouden van brandstofkosten en onderhoud
+ASP.NET Core Web API (.NET 11) voor het bijhouden van brandstofkosten en onderhoud
 per voertuig, per gebruiker. PostgreSQL als database, JWT-authenticatie voor
 web (Angular) en mobiele (Kotlin/Android) clients.
 
