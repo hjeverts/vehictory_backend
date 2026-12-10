@@ -1,0 +1,33 @@
+# Bouwt de image en controleert of de API start op een lege database (inclusief alle migraties).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Stack bouwen en starten
+        run: |
+          cp .env.example .env
+          docker compose up -d --build
+      - name: Wachten tot de API gezond is
+        run: curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://localhost:5080/api/health
+      - name: Logs tonen bij een fout
+        if: failure()
+        run: docker compose logs --tail=100
