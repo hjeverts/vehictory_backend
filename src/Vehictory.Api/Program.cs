@@ -94,7 +94,7 @@ using (var scope = app.Services.CreateScope())
         {
             try
             {
-                var (content, contentType, thumbnail) = Vehictory.Api.Controllers.AuthController.ProcessImage(
+                var (content, contentType, thumbnail) = ImageProcessor.Process(
                     vehicle.Foto!,
                     Vehictory.Api.Controllers.VehiclesController.PhotoMaxDimension,
                     Vehictory.Api.Controllers.VehiclesController.PhotoThumbnailDimension);
@@ -102,7 +102,7 @@ using (var scope = app.Services.CreateScope())
                 vehicle.FotoContentType = contentType;
                 vehicle.FotoThumbnail = thumbnail;
             }
-            catch (SixLabors.ImageSharp.ImageFormatException exception)
+            catch (InvalidImageException exception)
             {
                 logger.LogWarning(exception,
                     "Kon bestaande foto van voertuig {VehicleId} niet backfillen naar thumbnail, sla over.",

@@ -9,9 +9,6 @@ using Microsoft.Extensions.Caching.Memory;
 using System.Net.Mail;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.WebUtilities;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Processing;
 
 namespace Vehictory.Api.Controllers;
 
@@ -27,8 +24,6 @@ public class AuthController(
 {
     private const long MaxImageSize = 2 * 1024 * 1024;
     private const int AvatarMaxDimension = 512;
-    private const int JpegQuality = 82;
-    private const int ThumbnailJpegQuality = 75;
     private const int MaxFailedLoginAttempts = 5;
     private static readonly TimeSpan LoginLockoutWindow = TimeSpan.FromMinutes(15);
     private const int MaxRegisterAttemptsPerIp = 10;
@@ -313,9 +308,7 @@ public class AuthController(
     private static AuthResponse ToAuthResponse(User user, string token, string? refreshToken = null) =>
         new(token, user.Email, user.Name, ToDataUrl(user.AvatarContentType, user.Avatar), user.IsAdmin, refreshToken);
 
-    // Decodeert de upload, corrigeert EXIF-rotatie en hercomprimeert naar JPEG op maxDimension
-    // (langste zijde, in pixels). Geef thumbnailDimension mee om ook een kleine variant te
-    // laten meegenereren (bv. voor lijstweergaves die geen volledige foto nodig hebben).
+    // Controleert de upload en verkleint hem (zie ImageProcessor).
     internal static async Task<(byte[]? Content, string? ContentType, byte[]? Thumbnail, string? Error)> ReadImage(
         IFormFile? file, int maxDimension, int? thumbnailDimension = null)
     {
@@ -326,52 +319,15 @@ public class AuthController(
         using var memory = new MemoryStream();
         await stream.CopyToAsync(memory);
         var raw = memory.ToArray();
-        var isValidFormat = raw switch
-        {
-            [0xFF, 0xD8, ..] => true,
-            [0x89, 0x50, 0x4E, 0x47, ..] => true,
-            [0x52, 0x49, 0x46, 0x46, ..] when raw.Length >= 12
-                && raw.AsSpan(8, 4).SequenceEqual("WEBP"u8) => true,
-            _ => false,
-        };
-        if (!isValidFormat) return (null, null, null, "Gebruik een JPEG-, PNG- of WebP-afbeelding.");
-
         try
         {
-            var (content, contentType, thumbnail) = ProcessImage(raw, maxDimension, thumbnailDimension);
+            var (content, contentType, thumbnail) = ImageProcessor.Process(raw, maxDimension, thumbnailDimension);
             return (content, contentType, thumbnail, null);
         }
-        catch (ImageFormatException)
+        catch (InvalidImageException)
         {
             return (null, null, null, "Gebruik een JPEG-, PNG- of WebP-afbeelding.");
         }
-    }
-
-    // Decodeert al-gevalideerde afbeeldingsbytes, corrigeert EXIF-rotatie en hercomprimeert naar
-    // JPEG op maxDimension (langste zijde, in pixels), met optioneel een kleinere thumbnail-variant.
-    // Wordt zowel gebruikt bij nieuwe uploads (ReadImage) als bij het eenmalig backfillen van
-    // bestaande, vóór deze functionaliteit opgeslagen foto's (zie Program.cs).
-    internal static (byte[] Content, string ContentType, byte[]? Thumbnail) ProcessImage(
-        byte[] raw, int maxDimension, int? thumbnailDimension = null)
-    {
-        using var image = Image.Load(raw);
-        image.Mutate(x => x.AutoOrient());
-
-        var content = EncodeJpeg(image, maxDimension, JpegQuality);
-        var thumbnail = thumbnailDimension is int t ? EncodeJpeg(image, t, ThumbnailJpegQuality) : null;
-        return (content, "image/jpeg", thumbnail);
-    }
-
-    private static byte[] EncodeJpeg(Image source, int maxDimension, int quality)
-    {
-        using var resized = source.Clone(x =>
-        {
-            if (source.Width > maxDimension || source.Height > maxDimension)
-                x.Resize(new ResizeOptions { Mode = ResizeMode.Max, Size = new Size(maxDimension, maxDimension) });
-        });
-        using var output = new MemoryStream();
-        resized.SaveAsJpeg(output, new JpegEncoder { Quality = quality });
-        return output.ToArray();
     }
 
     internal static string? ToDataUrl(string? contentType, byte[]? content) =>

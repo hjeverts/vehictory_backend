@@ -10,15 +10,23 @@
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <!-- Komt mee met JwtBearer, maar dan in een kwetsbare versie (CVE-2026-128145). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!-- Npgsql vraagt om een oudere versie; gelijk houden met Microsoft.EntityFrameworkCore. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageReference Include="NetVips" Version="3.2.0" />
+    <!-- libvips zelf. Draait de API ook op een ander platform (bv. win-x64 of osx-arm64), voeg dan dat pakket toe. -->
+    <PackageReference Include="NetVips.Native.linux-x64" Version="8.18.8" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
-    <!-- Gepind op 3.1.x: v4+ vereist een commerciële Six Labors-licentie voor Release-builds
-         (dotnet publish faalt anders hard), 3.1.x is nog puur Apache 2.0. -->
-    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vehictory.Api.Tests" />
   </ItemGroup>
 
 </Project>
